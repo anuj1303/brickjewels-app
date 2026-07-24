@@ -1,0 +1,67 @@
+# Copy to databricks.yml and set your workspace host + variables.
+# databricks.yml is gitignored so your workspace host is never committed.
+bundle:
+  name: brickjewels-jewelry-demo
+
+workspace:
+  host: https://<your-workspace>.cloud.databricks.com
+
+variables:
+  catalog:
+    default: <your_catalog>
+  schema:
+    default: brickjewels
+
+resources:
+  jobs:
+    generate_data_job:
+      name: "[brickjewels] 1 - Generate Jewelry Product Data"
+      tasks:
+        - task_key: generate_jewelry_data
+          spark_python_task:
+            python_file: ${workspace.file_path}/generate_data.py
+            source: WORKSPACE
+          environment_key: serverless_env
+      environments:
+        - environment_key: serverless_env
+          spec:
+            client: "4"
+            dependencies:
+              - "dbldatagen==0.4.0.post1"
+              - "jmespath==1.0.1"
+              - "pyparsing==3.2.5"
+
+    setup_vector_search_job:
+      name: "[brickjewels] 2 - Setup Vector Search Index"
+      tasks:
+        - task_key: setup_vector_search
+          spark_python_task:
+            python_file: ${workspace.file_path}/setup_vector_search.py
+            source: WORKSPACE
+          environment_key: vs_env
+      environments:
+        - environment_key: vs_env
+          spec:
+            client: "4"
+            dependencies:
+              - "jmespath==1.0.1"
+              - "httpx==0.28.1"
+              - "databricks-sdk==0.91.0"
+
+  apps:
+    brickjewels_app:
+      name: "brickjewels-jewelry-demo"
+      description: "BrickJewels — AI-powered jewelry discovery platform"
+      source_code_path: ./app
+      resources:
+        - name: brickjewels-sql-warehouse
+          sql_warehouse:
+            id: "auto"
+            permission: "CAN_USE"
+
+targets:
+  development:
+    mode: development
+    default: true
+    workspace:
+      root_path: /Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.environment}

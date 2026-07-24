@@ -1,0 +1,17 @@
+{
+  "_comment": "Copy this file to admin_config.json and set real credentials. admin_config.json is gitignored so demo passwords are never committed. These accounts gate the Internal Analytics (Admin/Analyst) area.",
+  "analysts": [
+    {
+      "email": "admin@example.com",
+      "password": "CHANGE_ME",
+      "name": "Admin User",
+      "role": "admin"
+    },
+    {
+      "email": "analyst@example.com",
+      "password": "CHANGE_ME",
+      "name": "Analyst User",
+      "role": "analyst"
+    }
+  ]
+}

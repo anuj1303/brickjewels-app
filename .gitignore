@@ -1,0 +1,30 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.python-version
+
+# Node
+node_modules/
+
+# Databricks bundle state / local sync snapshots
+.databricks/
+.bundle/
+
+# OS
+.DS_Store
+
+# --- Secrets & environment-specific config (never commit) ---
+# Real config files carry your own workspace IDs / credentials.
+# Committed *.example files document the shape.
+app/app.yaml
+databricks.yml
+app/admin_config.json
+.env
+*.env

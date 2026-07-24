@@ -1,0 +1,136 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-jewel-bg text-jewel-text font-body;
+    font-family: 'Lato', system-ui, sans-serif;
+  }
+
+  h1, h2, h3 {
+    font-family: 'Playfair Display', Georgia, serif;
+  }
+}
+
+@layer components {
+  .gold-gradient {
+    background: linear-gradient(135deg, #C9A84C 0%, #D4AF37 50%, #E8C85A 100%);
+  }
+
+  .card-hover {
+    @apply transition-all duration-300;
+  }
+
+  .card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(201, 168, 76, 0.2);
+  }
+
+  .search-glow:focus-within {
+    box-shadow: 0 0 0 2px rgba(201, 168, 76, 0.4), 0 4px 20px rgba(201, 168, 76, 0.1);
+  }
+
+  .price-tag {
+    font-family: 'Lato', sans-serif;
+    font-weight: 700;
+    color: #C9A84C;
+  }
+
+  .skeleton {
+    @apply bg-jewel-card animate-pulse rounded;
+    background: linear-gradient(90deg, #1A1008 25%, #241608 50%, #1A1008 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  /* AI search loading animation */
+  .search-pulse-ring {
+    animation: pulse-ring 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+  .search-pulse-ring-delay {
+    animation: pulse-ring 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite 0.5s;
+  }
+  .search-orbit {
+    animation: orbit 3s linear infinite;
+  }
+  .search-orbit-reverse {
+    animation: orbit 4s linear infinite reverse;
+  }
+  .search-bounce-dot {
+    animation: bounce-dot 1.4s ease-in-out infinite;
+  }
+  .search-bounce-dot-2 {
+    animation: bounce-dot 1.4s ease-in-out infinite 0.2s;
+  }
+  .search-bounce-dot-3 {
+    animation: bounce-dot 1.4s ease-in-out infinite 0.4s;
+  }
+}
+
+@keyframes pulse-ring {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.3); opacity: 0.05; }
+}
+@keyframes orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes bounce-dot {
+  0%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-8px); }
+}
+
+@layer utilities {
+  .text-gradient-gold {
+    background: linear-gradient(135deg, #C9A84C, #E8C85A, #C9A84C);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .border-gold-subtle {
+    border-color: rgba(201, 168, 76, 0.2);
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #3D2E10 #0D0A06;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0D0A06;
+}
+::-webkit-scrollbar-thumb {
+  background: #3D2E10;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #C9A84C;
+}
+
+/* Metal price ticker infinite scroll */
+@keyframes ticker-slide {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.ticker-scroll {
+  animation: ticker-slide 40s linear infinite;
+}
+.ticker-scroll:hover {
+  animation-play-state: paused;
+}
+
+/* Nudge banner shimmer */
+@keyframes nudge-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.nudge-shimmer {
+  animation: nudge-shimmer 3s ease-in-out infinite;
+}

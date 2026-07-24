@@ -1,0 +1,25 @@
+# Python
+backend/__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Node - CRITICAL: do not upload node_modules to workspace
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
+
+# Keep backend/static/ (pre-built frontend) for deployment!
+# DO NOT add backend/static/ to gitignore
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Databricks
+.databricks/
+
+# OS
+.DS_Store

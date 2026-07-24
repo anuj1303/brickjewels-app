@@ -1,0 +1,81 @@
+flowchart LR
+    classDef source    fill:#fce4ec,stroke:#c62828,stroke-width:2.5px,color:#880e4f
+    classDef datastore fill:#e8f5e9,stroke:#2e7d32,stroke-width:2.5px,color:#1b5e20
+    classDef aiml      fill:#fff3e0,stroke:#e65100,stroke-width:2.5px,color:#bf360c
+    classDef script    fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2.5px,color:#4a148c
+    classDef svc       fill:#e3f2fd,stroke:#0d47a1,stroke-width:2.5px,color:#0d47a1
+    classDef appui     fill:#e8eaf6,stroke:#283593,stroke-width:2.5px,color:#1a237e
+    classDef usernode  fill:#fff9c4,stroke:#f57f17,stroke-width:2.5px,color:#e65100
+    classDef platsvc   fill:#e3f2fd,stroke:#0d47a1,stroke-width:2px,color:#0d47a1
+    classDef platai    fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#bf360c
+    classDef platapp   fill:#e8eaf6,stroke:#283593,stroke-width:2px,color:#1a237e
+
+    %%
+    %% ROW 1: OFFLINE DATA PIPELINE
+    %%
+    A1["CaratLane\nWebsite"]:::source
+    A2["Raw Data\nDelta Table\n+ UC Volumes"]:::datastore
+    A3["generate_data.py\nClaude Sonnet 4.6 Vision\nExtracts stone · color\nmetal · design style"]:::script
+    A4["Enriched Products\nTable\nllm_attributes JSON"]:::datastore
+    A5["setup_vector_search.py\ngte-large-en\nembeddings"]:::script
+    A6["Vector Search Index\n1024-dim · DELTA_SYNC"]:::svc
+
+    A1 -->|"scrape"| A2
+    A2 -->|"read"| A3
+    A3 -->|"write"| A4
+    A4 -->|"embed"| A5
+    A5 -->|"index"| A6
+
+    %%
+    %% ROW 2: RUNTIME SEARCH
+    %%
+    B1["User Query\ntext / voice / image"]:::usernode
+    B2["FastAPI\nBackend"]:::appui
+    B3["Vector Search\ngte-large-en\nTop 30 candidates"]:::aiml
+    B4["SQL Warehouse\nProduct Filtering"]:::svc
+    B5["Claude Sonnet 4.6\nAI Recommendations"]:::aiml
+    B6["Attribute\nPost-Filter"]:::script
+    B7["React Frontend\nResults · Cart\nWishlist"]:::appui
+
+    B1 -->|"request"| B2
+    B2 -->|"embed"| B3
+    B2 --> B4
+    B2 -->|"recommend"| B5
+    B3 -->|"merge"| B6
+    B4 -->|"merge"| B6
+    B5 -->|"merge"| B6
+    B6 -->|"render"| B7
+
+    %%
+    %% PLATFORM SERVICES ROW
+    %%
+    subgraph PLATFORM["  Databricks Platform  "]
+        direction LR
+        P1["Unity Catalog\nDelta Lake"]:::platsvc
+        P2["UC Volumes\nImages"]:::platsvc
+        P3["Vector Search"]:::platsvc
+        P4["Foundation Model API\ngte-large-en\nClaude Sonnet 4.6"]:::platai
+        P5["SQL Warehouse"]:::platsvc
+        P6["Lakebase\nPostgreSQL Orders"]:::platsvc
+        P7["Databricks Apps\nHosting"]:::platapp
+    end
+
+    %%
+    %% CROSS-FLOW LINKS (dashed)
+    %%
+    A6 -.->|"runtime queries"| B3
+    A4 -.->|"catalog"| B4
+
+    %%
+    %% SECTION LABELS via invisible grouping nodes
+    %%
+    LABEL1(["FLOW 1 — Offline Data Pipeline"])
+    LABEL2(["FLOW 2 — Runtime Search"])
+
+    LABEL1 ~~~ A1
+    A6 ~~~ LABEL2
+    LABEL2 ~~~ B1
+
+    style PLATFORM fill:#f1f8e9,stroke:#2e7d32,stroke-width:3px,color:#1b5e20,font-size:16px
+    style LABEL1 fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#1e3a8a,font-size:15px
+    style LABEL2 fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#92400e,font-size:15px

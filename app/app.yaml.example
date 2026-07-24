@@ -1,0 +1,47 @@
+command: ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+# Copy this file to app.yaml and fill in your own workspace values.
+# app.yaml is gitignored so your infrastructure IDs are never committed.
+env:
+  # SQL warehouse used for Unity Catalog queries — maps to the resource below.
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: "brickjewels-sql-warehouse"
+
+  # Unity Catalog location of the enriched product data + Vector Search index.
+  - name: BRICKJEWELS_CATALOG
+    value: "<your_catalog>"
+  - name: BRICKJEWELS_SCHEMA
+    value: "<your_schema>"
+
+  # Vector Search endpoint name (index name is derived from catalog/schema by default).
+  - name: VS_ENDPOINT
+    value: "brickjewels-vs"
+
+  # Lakebase (Postgres) — host DNS of your database instance + database name.
+  - name: LAKEBASE_HOST
+    value: "<your-instance>.database.cloud.databricks.com"
+  - name: LAKEBASE_DB
+    value: "brickjewels"
+
+  # Embedded Lakeview dashboard + Genie space (Internal Analytics tab). Optional.
+  - name: LAKEVIEW_DASHBOARD_ID
+    value: "<dashboard_id>"
+  - name: GENIE_SPACE_ID
+    value: "<genie_space_id>"
+
+  # Databricks Job IDs for the admin "refresh prices" / "send nudges" triggers. Optional.
+  - name: PRICE_REFRESH_JOB_ID
+    value: "<price_refresh_job_id>"
+  - name: NUDGE_EMAIL_JOB_ID
+    value: "<nudge_email_job_id>"
+
+resources:
+  - name: brickjewels-sql-warehouse
+    sql_warehouse:
+      id: "<your_warehouse_id>"
+      permission: "CAN_USE"
+  - name: brickjewels-orders-db
+    database:
+      instance_name: "<your_lakebase_instance_name>"
+      database_name: "brickjewels"
+      permission: "CAN_CONNECT_AND_CREATE"
