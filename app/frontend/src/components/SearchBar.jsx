@@ -15,7 +15,7 @@ const SpeechRecognition = typeof window !== 'undefined'
   ? window.SpeechRecognition || window.webkitSpeechRecognition
   : null
 
-export default function SearchBar({ onSearch, onImageSearch, initialQuery = '', loading }) {
+export default function SearchBar({ onSearch, onImageSearch, initialQuery = '', loading, onVoiceActiveChange }) {
   const [mode, setMode] = useState('text') // 'text' | 'image' | 'voice'
   const [query, setQuery] = useState(initialQuery)
   const [showSuggestions, setShowSuggestions] = useState(false)
@@ -29,16 +29,32 @@ export default function SearchBar({ onSearch, onImageSearch, initialQuery = '', 
   const recognitionRef = useRef(null)
   const voiceAutoSubmitRef = useRef(null)
   const voiceFinalRef = useRef('')
+  const voiceStartTimerRef = useRef(null)
+  const onVoiceActiveChangeRef = useRef(onVoiceActiveChange)
 
   const VOICE_PAUSE_MS = 1500 // auto-submit after 1.5s of silence
+  // The app runs a global wake-word SpeechRecognition. Only one recognizer can
+  // hold the mic at a time, so we tell the app to release it before we start,
+  // and wait this long for it to actually stop.
+  const MIC_HANDOFF_MS = 350
+
+  useEffect(() => { onVoiceActiveChangeRef.current = onVoiceActiveChange }, [onVoiceActiveChange])
+
+  // Notify the parent (enable/disable the global wake-word listener).
+  const setVoiceActive = useCallback((active) => {
+    onVoiceActiveChangeRef.current?.(active)
+  }, [])
 
   // Cleanup speech recognition on unmount
   useEffect(() => {
     return () => {
       clearTimeout(voiceAutoSubmitRef.current)
+      clearTimeout(voiceStartTimerRef.current)
       if (recognitionRef.current) {
         recognitionRef.current.abort()
       }
+      // Make sure we don't leave the wake-word listener disabled.
+      onVoiceActiveChangeRef.current?.(false)
     }
   }, [])
 
@@ -55,70 +71,105 @@ export default function SearchBar({ onSearch, onImageSearch, initialQuery = '', 
   const startListening = useCallback(() => {
     if (!SpeechRecognition) return
 
-    const recognition = new SpeechRecognition()
-    recognition.lang = 'en-IN'
-    recognition.interimResults = true
-    recognition.continuous = true
-    recognition.maxAlternatives = 1
-    recognitionRef.current = recognition
-    voiceFinalRef.current = ''
+    // Ask the app to release the mic (disable the global wake-word listener),
+    // then start after a short hand-off delay so the two recognizers don't
+    // collide (a collision makes the browser fire onend immediately → the mic
+    // appears to switch off the instant you tap it).
+    setVoiceActive(true)
+    // Optimistically show the listening UI right away for responsiveness.
+    setListening(true)
+    setTranscript('')
 
-    recognition.onstart = () => {
-      setListening(true)
-      setTranscript('')
-    }
+    clearTimeout(voiceStartTimerRef.current)
+    voiceStartTimerRef.current = setTimeout(() => {
+      const recognition = new SpeechRecognition()
+      recognition.lang = 'en-IN'
+      recognition.interimResults = true
+      recognition.continuous = true
+      recognition.maxAlternatives = 1
+      recognitionRef.current = recognition
+      voiceFinalRef.current = ''
 
-    recognition.onresult = (event) => {
-      let interim = ''
-      let final = ''
-      for (let i = 0; i < event.results.length; i++) {
-        if (event.results[i].isFinal) {
-          final += event.results[i][0].transcript
+      recognition.onstart = () => {
+        setListening(true)
+        setTranscript('')
+      }
+
+      recognition.onresult = (event) => {
+        let interim = ''
+        let final = ''
+        for (let i = 0; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            final += event.results[i][0].transcript
+          } else {
+            interim += event.results[i][0].transcript
+          }
+        }
+
+        if (final) {
+          voiceFinalRef.current = final
+          setTranscript(final)
+
+          // Auto-submit after pause
+          clearTimeout(voiceAutoSubmitRef.current)
+          voiceAutoSubmitRef.current = setTimeout(() => {
+            recognitionRef.current?.stop()
+            setListening(false)
+            autoSubmitVoice()
+          }, VOICE_PAUSE_MS)
         } else {
-          interim += event.results[i][0].transcript
+          setTranscript(interim)
+          // User still speaking — clear timer
+          clearTimeout(voiceAutoSubmitRef.current)
         }
       }
 
-      if (final) {
-        voiceFinalRef.current = final
-        setTranscript(final)
-
-        // Auto-submit after pause
+      recognition.onend = () => {
         clearTimeout(voiceAutoSubmitRef.current)
-        voiceAutoSubmitRef.current = setTimeout(() => {
-          recognitionRef.current?.stop()
-          setListening(false)
-          autoSubmitVoice()
-        }, VOICE_PAUSE_MS)
-      } else {
-        setTranscript(interim)
-        // User still speaking — clear timer
-        clearTimeout(voiceAutoSubmitRef.current)
+        setListening(false)
+        // Hand the mic back to the wake-word listener.
+        setVoiceActive(false)
+        autoSubmitVoice()
       }
-    }
 
-    recognition.onend = () => {
-      clearTimeout(voiceAutoSubmitRef.current)
-      setListening(false)
-      autoSubmitVoice()
-    }
+      recognition.onerror = (event) => {
+        console.error('Speech recognition error:', event.error)
+        clearTimeout(voiceAutoSubmitRef.current)
+        setListening(false)
+        setVoiceActive(false)
+        voiceFinalRef.current = ''
+      }
 
-    recognition.onerror = (event) => {
-      console.error('Speech recognition error:', event.error)
-      clearTimeout(voiceAutoSubmitRef.current)
-      setListening(false)
-      voiceFinalRef.current = ''
-    }
-
-    recognition.start()
-  }, [autoSubmitVoice])
+      try {
+        recognition.start()
+      } catch (err) {
+        // start() throws if a previous recognizer hasn't fully released yet.
+        console.error('Speech recognition start failed:', err)
+        setListening(false)
+        setVoiceActive(false)
+      }
+    }, MIC_HANDOFF_MS)
+  }, [autoSubmitVoice, setVoiceActive])
 
   const stopListening = useCallback(() => {
     clearTimeout(voiceAutoSubmitRef.current)
+    clearTimeout(voiceStartTimerRef.current)
     if (recognitionRef.current) {
       recognitionRef.current.stop()
+    } else {
+      // Was still in the hand-off delay — nothing started yet.
+      setListening(false)
+      setVoiceActive(false)
     }
-  }, [])
+  }, [setVoiceActive])
+
+  // If the user leaves voice mode while it's still listening, stop cleanly and
+  // hand the mic back to the wake-word listener.
+  useEffect(() => {
+    if (mode !== 'voice' && listening) {
+      stopListening()
+    }
+  }, [mode, listening, stopListening])
 
   const handleSubmit = (e) => {
     e.preventDefault()

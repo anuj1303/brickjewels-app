@@ -388,6 +388,7 @@ function AppContent({ user, onLogin, onLogout, onSwitchToAnalyst }) {
               onImageSearch={handleImageSearch}
               initialQuery={searchQuery}
               loading={loading}
+              onVoiceActiveChange={(active) => setWakeWordEnabled(!active)}
             />
           </div>
         )}
