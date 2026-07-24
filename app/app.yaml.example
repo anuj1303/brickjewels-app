@@ -7,15 +7,21 @@ env:
   - name: DATABRICKS_WAREHOUSE_ID
     valueFrom: "brickjewels-sql-warehouse"
 
-  # Unity Catalog location of the enriched product data + Vector Search index.
+  # REQUIRED — Unity Catalog location of the enriched product data + Vector Search
+  # index. If unset the app falls back to main/brickjewels and search will fail
+  # (it queries a non-existent Vector Search index).
   - name: BRICKJEWELS_CATALOG
     value: "<your_catalog>"
   - name: BRICKJEWELS_SCHEMA
     value: "<your_schema>"
 
-  # Vector Search endpoint name (index name is derived from catalog/schema by default).
+  # REQUIRED — Vector Search endpoint + index that back text/AI search.
+  # Set VS_INDEX explicitly; the derived default only works if your index is
+  # named "<catalog>.<schema>.jewelry_embeddings_index".
   - name: VS_ENDPOINT
     value: "brickjewels-vs"
+  - name: VS_INDEX
+    value: "<your_catalog>.<your_schema>.jewelry_embeddings_index"
 
   # Lakebase (Postgres) — host DNS of your database instance + database name.
   - name: LAKEBASE_HOST
